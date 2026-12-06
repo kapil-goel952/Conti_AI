@@ -46,6 +46,9 @@ The interface uses a custom *Midnight Neon* visual theme, with a sidebar for con
 | 🎨 Custom interface | Midnight Neon theme with responsive layout styling |
 | 🔐 API key configuration | Reads the API key from environment variables or Streamlit Secrets |
 | ⚙️ Configurable model | Set the model through the `OPENAI_MODEL` environment variable |
+| 🧠 Bounded context | Sends the latest 10 exchanges to the model while retaining the current session transcript in the UI |
+| 🛡️ Resilient requests | Reuses the API client, applies timeouts/retries, and handles common API errors clearly |
+| 🔒 Response storage setting | Sends Responses API requests with `store=False` |
 | ☁️ Online demo | Deployed on Streamlit Community Cloud |
 
 ## 🖥️ Live Demo
@@ -72,6 +75,9 @@ Try the deployed application and start a conversation.
 Conti_AI/
 ├── main.py           # Streamlit application and chat logic
 ├── requirements.txt  # Python dependencies
+├── .github/
+│   └── workflows/
+│       └── validate.yml # Dependency and Python syntax checks
 ├── .gitignore        # Excludes local secrets and environment files
 └── README.md         # Project documentation
 ```
