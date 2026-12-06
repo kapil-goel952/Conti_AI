@@ -476,7 +476,7 @@ with st.sidebar:
         ">
             CONTIAI NEURAL CHAT<br>
             Built with Streamlit + OpenAI<br>
-            <span style="color:#55E6FF;">●</span> Ready to assist
+            <span style="color:#55E6FF;">●</span> API key configured
         </div>
         """,
         unsafe_allow_html=True,
@@ -492,7 +492,7 @@ st.markdown(
         <div>
             <div class="eyebrow">✦ INTELLIGENCE, REIMAGINED</div>
         </div>
-        <div class="model-pill">● Connected · {MODEL_LABEL}</div>
+        <div class="model-pill">● Model configured · {MODEL_LABEL}</div>
     </div>
     """,
     unsafe_allow_html=True,
