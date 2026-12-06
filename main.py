@@ -8,6 +8,7 @@ from openai import (
     AuthenticationError,
     BadRequestError,
     OpenAI,
+    NotFoundError,
     OpenAIError,
     RateLimitError,
 )
@@ -620,6 +621,10 @@ if prompt and prompt.strip():
 
             except APIConnectionError:
                 st.error("Could not connect to the OpenAI API. Check your internet connection and try again.")
+                answer = None
+
+            except NotFoundError:
+                st.error("The configured model was not found or is not available to your API project. Check OPENAI_MODEL and your project access.")
                 answer = None
 
             except BadRequestError as error:
