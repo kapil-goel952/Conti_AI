@@ -1,6 +1,16 @@
 import os
+from html import escape as escape_html
+
 import streamlit as st
-from openai import OpenAI, OpenAIError
+from openai import (
+    APIConnectionError,
+    APITimeoutError,
+    AuthenticationError,
+    BadRequestError,
+    OpenAI,
+    OpenAIError,
+    RateLimitError,
+)
 
 # =========================================================
 # CONFIGURATION
@@ -13,7 +23,27 @@ st.set_page_config(
     initial_sidebar_state="expanded",
 )
 
-MODEL = os.getenv("OPENAI_MODEL", "gpt-6-luna")
+DEFAULT_MODEL = "gpt-6-luna"
+MAX_HISTORY_MESSAGES = 20  # Send at most the latest 10 user/assistant exchanges.
+MAX_PROMPT_LENGTH = 12_000
+
+
+def get_config_value(name: str, default: str = "") -> str:
+    """Read a setting from the environment first, then Streamlit secrets."""
+    value = os.getenv(name)
+    if value and value.strip():
+        return value.strip()
+
+    try:
+        value = st.secrets.get(name, default)
+    except Exception:
+        value = default
+
+    return str(value).strip() if value is not None else default
+
+
+MODEL = get_config_value("OPENAI_MODEL", DEFAULT_MODEL) or DEFAULT_MODEL
+MODEL_LABEL = escape_html(MODEL)
 
 # =========================================================
 # FUTURISTIC MIDNIGHT NEON THEME
@@ -338,13 +368,7 @@ st.markdown(
 # API KEY
 # =========================================================
 
-api_key = os.getenv("OPENAI_API_KEY")
-
-if not api_key:
-    try:
-        api_key = st.secrets.get("OPENAI_API_KEY")
-    except Exception:
-        api_key = None
+api_key = get_config_value("OPENAI_API_KEY")
 
 if not api_key:
     st.error("🔐 OpenAI API key not found.")
@@ -354,7 +378,13 @@ if not api_key:
     )
     st.stop()
 
-client = OpenAI(api_key=api_key)
+@st.cache_resource(show_spinner=False)
+def get_openai_client(key: str) -> OpenAI:
+    """Reuse the SDK client across Streamlit reruns."""
+    return OpenAI(api_key=key, timeout=60.0, max_retries=2)
+
+
+client = get_openai_client(api_key)
 
 # =========================================================
 # SESSION STATE
@@ -420,7 +450,7 @@ with st.sidebar:
                 Model
             </div>
             <div style="margin-top:4px;font-size:13px;color:#E6EDFF;">
-                {MODEL}
+                {MODEL_LABEL}
             </div>
         </div>
         """,
@@ -462,7 +492,7 @@ st.markdown(
         <div>
             <div class="eyebrow">✦ INTELLIGENCE, REIMAGINED</div>
         </div>
-        <div class="model-pill">● Connected · {MODEL}</div>
+        <div class="model-pill">● Connected · {MODEL_LABEL}</div>
     </div>
     """,
     unsafe_allow_html=True,
@@ -530,6 +560,7 @@ for chat in st.session_state.messages:
 
 typed_prompt = st.chat_input(
     "Ask anything... explore an idea, write code, solve a problem",
+    max_chars=MAX_PROMPT_LENGTH,
 )
 
 prompt = typed_prompt
@@ -550,8 +581,8 @@ if prompt and prompt.strip():
     with st.chat_message("user", avatar="🧑‍🚀"):
         st.markdown(prompt)
 
-    # Build the conversation for the Responses API
-    conversation = st.session_state.messages + [
+    # Keep the full transcript in the UI, but send only recent context to the API.
+    conversation = st.session_state.messages[-MAX_HISTORY_MESSAGES:] + [
         {"role": "user", "content": prompt}
     ]
 
@@ -560,8 +591,14 @@ if prompt and prompt.strip():
             try:
                 response = client.responses.create(
                     model=MODEL,
+                    instructions=(
+                        "You are ContiAI, a helpful and reliable AI assistant. "
+                        "Give accurate, clear answers. If you are unsure, say so. "
+                        "For code, prefer practical solutions and explain important assumptions."
+                    ),
                     input=conversation,
                     max_output_tokens=2048,
+                    store=False,
                 )
 
                 answer = (response.output_text or "").strip()
@@ -569,21 +606,36 @@ if prompt and prompt.strip():
                 if not answer:
                     answer = "I couldn't generate a text response. Please try again."
 
+            except AuthenticationError:
+                st.error("The API key was rejected. Check OPENAI_API_KEY in your environment or Streamlit secrets.")
+                answer = None
+
+            except RateLimitError:
+                st.error("The API rate limit or usage quota was reached. Check your OpenAI API billing and limits, then try again.")
+                answer = None
+
+            except APITimeoutError:
+                st.error("The request timed out. Please try again; a shorter prompt may help.")
+                answer = None
+
+            except APIConnectionError:
+                st.error("Could not connect to the OpenAI API. Check your internet connection and try again.")
+                answer = None
+
+            except BadRequestError as error:
+                st.error("The API rejected this request. Check that the selected model is available to your API project and supports the request.")
+                if getattr(error, "request_id", None):
+                    st.caption(f"Request ID: {error.request_id}")
+                answer = None
+
             except OpenAIError as error:
-                st.error(
-                    "I couldn't complete that request. "
-                    "Please check your API access, usage limits, and model availability."
-                )
-
-                with st.expander("Technical details"):
-                    st.code(str(error))
-
+                st.error("The OpenAI API could not complete the request. Please try again.")
+                if getattr(error, "request_id", None):
+                    st.caption(f"Request ID: {error.request_id}")
                 answer = None
 
             except Exception:
-                st.error(
-                    "Something unexpected happened. Please try again."
-                )
+                st.error("An unexpected application error occurred. Please refresh the page and try again.")
                 answer = None
 
         if answer is not None:
