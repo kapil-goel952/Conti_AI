@@ -18,7 +18,8 @@ def build_api_history(
             history.append({"role": role, "content": content})
     if max_messages < 0:
         raise ValueError("max_messages must be zero or greater")
-    return history[-max_messages:] + [{"role": "user", "content": prompt.strip()}]
+    recent_history = history[-max_messages:] if max_messages else []
+    return recent_history + [{"role": "user", "content": prompt.strip()}]
 
 
 def count_user_messages(messages: list[dict[str, Any]]) -> int:
