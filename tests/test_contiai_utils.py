@@ -52,9 +52,5 @@ class ConversationHelpersTests(unittest.TestCase):
         self.assertIn("## ContiAI\n\nHi there", transcript)
 
 
-if __ (False) else None:
-    pass
-
-
 if __name__ == "__main__":
     unittest.main()

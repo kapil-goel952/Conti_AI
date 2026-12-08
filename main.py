@@ -2,6 +2,8 @@ import os
 from html import escape as escape_html
 
 import streamlit as st
+
+from contiai_utils import build_api_history, count_user_messages, format_transcript_markdown
 from openai import (
     APIConnectionError,
     APITimeoutError,
@@ -429,7 +431,7 @@ with st.sidebar:
                 CURRENT SESSION
             </div>
             <div style="font-size:25px;font-weight:700;color:#FFFFFF;">
-                {len(st.session_state.messages) // 2}
+                {count_user_messages(st.session_state.messages)}
                 <span style="font-size:12px;color:#8D9BB9;font-weight:400;">
                     exchanges
                 </span>
@@ -569,7 +571,7 @@ prompt = typed_prompt
 if not prompt:
     prompt = st.session_state.pending_prompt
 
-st.session_state.pending_prompt = None
+# The pending suggestion is cleared only after a successful response.
 
 # =========================================================
 # GENERATE RESPONSE
@@ -582,10 +584,12 @@ if prompt and prompt.strip():
     with st.chat_message("user", avatar="🧑‍🚀"):
         st.markdown(prompt)
 
-    # Keep the full transcript in the UI, but send only recent context to the API.
-    conversation = st.session_state.messages[-MAX_HISTORY_MESSAGES:] + [
-        {"role": "user", "content": prompt}
-    ]
+    # Keep the full transcript in the UI, but send only recent valid context to the API.
+    conversation = build_api_history(
+        st.session_state.messages,
+        prompt,
+        max_messages=MAX_HISTORY_MESSAGES,
+    )
 
     with st.chat_message("assistant", avatar="✨"):
         with st.spinner("Connecting to the neural network..."):
@@ -643,6 +647,9 @@ if prompt and prompt.strip():
                 st.error("An unexpected application error occurred. Please refresh the page and try again.")
                 answer = None
 
+        if answer is None:
+            st.session_state.pending_prompt = prompt
+
         if answer is not None:
             st.markdown(answer)
 
@@ -653,6 +660,7 @@ if prompt and prompt.strip():
             st.session_state.messages.append(
                 {"role": "assistant", "content": answer}
             )
+            st.session_state.pending_prompt = None
 
             # Rerun so the session statistics update
             st.rerun()
