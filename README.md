@@ -43,11 +43,13 @@ The interface uses a custom *Midnight Neon* visual theme, with a sidebar for con
 | 🧠 Session conversation history | Keeps messages during the current Streamlit session |
 | ⚡ Quick-start prompts | Start with suggestions for coding, learning, brainstorming, and writing |
 | 🔄 Conversation controls | Start a new conversation or clear the current one |
+| 📤 Conversation export | Download the current session as Markdown or JSON |
 | 🎨 Custom interface | Midnight Neon theme with responsive layout styling |
 | 🔐 API key configuration | Reads the API key from environment variables or Streamlit Secrets |
 | ⚙️ Configurable model | Set the model through the `OPENAI_MODEL` environment variable |
 | 🧠 Bounded context | Sends the latest 10 exchanges to the model while retaining the current session transcript in the UI |
 | 🛡️ Resilient requests | Reuses the API client, applies timeouts/retries, and handles common API errors clearly |
+| 🧪 Conversation helper tests | Tests bounded API history, role filtering, turn counts, and Markdown export formatting |
 | 🔒 Response storage setting | Sends Responses API requests with `store=False` |
 | ☁️ Online demo | Deployed on Streamlit Community Cloud |
 
@@ -74,10 +76,13 @@ Try the deployed application and start a conversation.
 ```text
 Conti_AI/
 ├── main.py           # Streamlit application and chat logic
+├── contiai_utils.py  # Conversation history and export helpers
+├── tests/
+│   └── test_contiai_utils.py # Unit tests for conversation helpers
 ├── requirements.txt  # Python dependencies
 ├── .github/
 │   └── workflows/
-│       └── validate.yml # Dependency and Python syntax checks
+│       └── validate.yml # Python 3.11/3.12, tests, syntax, and dependency checks
 ├── .gitignore        # Excludes local secrets and environment files
 └── README.md         # Project documentation
 ```
@@ -203,7 +208,7 @@ The repository's `.gitignore` already excludes `.streamlit/secrets.toml`, `.env`
 
 ## 🧭 Current Scope & Limitations
 
-- Conversation history is held in Streamlit session state; it is not a permanent chat archive or database.
+- Conversation history is held in Streamlit session state; it is not a permanent chat archive or database. Export downloads only the current session transcript.
 - The app requires a valid OpenAI API key and access to the configured model.
 - API usage may incur charges according to the account's API pricing and usage limits.
 - There is currently no user login, database, or cross-session conversation storage.
@@ -211,7 +216,7 @@ The repository's `.gitignore` already excludes `.streamlit/secrets.toml`, `.env`
 ## 🔮 Possible Next Improvements
 
 - [ ] Add persistent conversation storage.
-- [ ] Add conversation export and download.
+- [x] Add Markdown and JSON conversation export and download.
 - [ ] Add model selection in the interface.
 - [ ] Add user preferences for the chat experience.
 - [ ] Improve automated tests and error reporting.
