@@ -1,3 +1,4 @@
+import json
 import os
 from html import escape as escape_html
 
@@ -466,6 +467,23 @@ with st.sidebar:
         st.session_state.messages = []
         st.session_state.pending_prompt = None
         st.rerun()
+
+    st.download_button(
+        "⬇️  Export as Markdown",
+        data=format_transcript_markdown(st.session_state.messages),
+        file_name="contiai-conversation.md",
+        mime="text/markdown",
+        use_container_width=True,
+        disabled=not st.session_state.messages,
+    )
+    st.download_button(
+        "⬇️  Export as JSON",
+        data=json.dumps(st.session_state.messages, ensure_ascii=False, indent=2),
+        file_name="contiai-conversation.json",
+        mime="application/json",
+        use_container_width=True,
+        disabled=not st.session_state.messages,
+    )
 
     st.markdown(
         """
